@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Magar Dict">
+<title>मगर भाषा शब्दकोश</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;color:#1a1a1a;max-width:480px;margin:0 auto;min-height:100vh}
+.header{background:#fff;padding:16px 16px 12px;border-bottom:0.5px solid #e5e5e5;position:sticky;top:0;z-index:10}
+.header h1{font-size:19px;font-weight:600;text-align:center;color:#1a1a1a}
+.header p{font-size:12px;color:#999;text-align:center;margin-top:2px}
+.search-wrap{position:relative;margin-top:10px}
+.search-wrap input{width:100%;height:42px;padding:0 40px 0 14px;font-size:15px;border:0.5px solid #ddd;border-radius:10px;background:#f9f9f9;color:#1a1a1a;outline:none;-webkit-appearance:none}
+.search-wrap input:focus{border-color:#aaa;background:#fff}
+.search-icon{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:16px;pointer-events:none}
+.clear-btn{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:24px;height:24px;border:none;background:#ccc;border-radius:50%;color:#fff;font-size:13px;cursor:pointer;display:none;align-items:center;justify-content:center;line-height:1}
+.filters{display:flex;gap:6px;padding:8px 12px 4px;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+.filters::-webkit-scrollbar{display:none}
+.filter-btn{flex-shrink:0;padding:6px 14px;border-radius:20px;border:0.5px solid #ccc;background:#fff;font-size:13px;color:#555;cursor:pointer;transition:all 0.15s}
+.filter-btn.active{background:#1a1a1a;border-color:#1a1a1a;color:#fff}
+.lang-row{display:flex;align-items:center;gap:4px;padding:4px 12px 6px;flex-wrap:wrap}
+.lang-label{font-size:11px;color:#bbb;margin-right:2px}
+.lang-btn{padding:4px 10px;border-radius:8px;border:0.5px solid #ddd;background:#fff;font-size:12px;color:#888;cursor:pointer}
+.lang-btn.active{background:#f0f0f0;border-color:#bbb;color:#333}
+.count{font-size:11px;color:#bbb;padding:0 14px 6px}
+.list{padding:8px 10px 20px;display:flex;flex-direction:column;gap:8px}
+.card{background:#fff;border-radius:12px;border:0.5px solid #e8e8e8;padding:13px 14px}
+.card-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.word-en{font-size:16px;font-weight:500;color:#1a1a1a;flex:1}
+.badge{padding:3px 9px;border-radius:20px;font-size:10px;font-weight:500;border:0.5px solid;white-space:nowrap;margin-left:8px}
+.badge-num{background:#E6F1FB;color:#0C447C;border-color:#85B7EB}
+.badge-body{background:#EAF3DE;color:#27500A;border-color:#97C459}
+.badge-dis{background:#FAEEDA;color:#633806;border-color:#EF9F27}
+.divider{height:0.5px;background:#f2f2f2;margin-bottom:10px}
+.card-bottom{display:flex;gap:12px}
+.col{flex:1}
+.label{font-size:10px;color:#ccc;letter-spacing:0.5px;margin-bottom:3px}
+.word-np{font-size:13px;color:#444}
+.word-mg{font-size:14px;font-weight:500;color:#1a1a1a}
+.pronunc{font-size:11px;color:#999;font-style:italic;margin-top:2px}
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center}
+.empty-icon{font-size:48px;margin-bottom:12px}
+.empty-text{font-size:15px;color:#555;font-weight:500}
+.empty-sub{font-size:13px;color:#aaa;margin-top:4px}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>मगर भाषा शब्दकोश</h1>
+  <p>Magar Bhasa Dictionary · 181 words</p>
+  <div class="search-wrap">
+    <input type="search" id="searchInput" placeholder="Search English, Nepali or Magar...">
+    <span class="search-icon" id="searchIcon">🔍</span>
+  </div>
+</div>
+
+<div class="filters" id="filters"></div>
+<div class="lang-row" id="langRow"></div>
+<div class="count" id="count"></div>
+<div class="list" id="list"></div>
+
+<script>
+const DATA = [
+  {nepali:"शून्य",english:"zero",magar:"Wāng",pronouns:"(Wāng)",category:"Numbers"},
+  {nepali:"एक",english:"one",magar:"काट",pronouns:"(kāt)",category:"Numbers"},
+  {nepali:"दुई",english:"two",magar:"निस्",pronouns:"(nhis)",category:"Numbers"},
+  {nepali:"तीन",english:"three",magar:"सोम",pronouns:"(som)",category:"Numbers"},
+  {nepali:"चार",english:"four",magar:"buli",pronouns:"(buli)",category:"Numbers"},
+  {nepali:"पाँच",english:"five",magar:"bāngā",pronouns:"(bāngā)",category:"Numbers"},
+  {nepali:"छ",english:"six",magar:"tu / tinggā",pronouns:"(tu/tinggā)",category:"Numbers"},
+  {nepali:"सात",english:"seven",magar:"tun / hānggā",pronouns:"(tun/hānggā)",category:"Numbers"},
+  {nepali:"आठ",english:"eight",magar:"ke / binggā",pronouns:"(ke/binggā)",category:"Numbers"},
+  {nepali:"नौ",english:"nine",magar:"ku / nāngga",pronouns:"(ku/nāngga)",category:"Numbers"},
+  {nepali:"दस",english:"ten",magar:"chu / dangga",pronouns:"(chu/dangga)",category:"Numbers"},
+  {nepali:"एघार",english:"eleven",magar:"chu kāt",pronouns:"(chu kāt)",category:"Numbers"},
+  {nepali:"बाह्र",english:"twelve",magar:"chu nhis",pronouns:"(chu nhis)",category:"Numbers"},
+  {nepali:"तेह्र",english:"thirteen",magar:"chu som",pronouns:"(chu som)",category:"Numbers"},
+  {nepali:"चौध",english:"fourteen",magar:"chu buli",pronouns:"(chu buli)",category:"Numbers"},
+  {nepali:"पन्ध्र",english:"fifteen",magar:"chu bāngā",pronouns:"(chu bāngā)",category:"Numbers"},
+  {nepali:"सोह्र",english:"sixteen",magar:"chu tu",pronouns:"(chu tu)",category:"Numbers"},
+  {nepali:"सत्र",english:"seventeen",magar:"chu tun",pronouns:"(chu tun)",category:"Numbers"},
+  {nepali:"अठार",english:"eighteen",magar:"chu ke",pronouns:"(chu ke)",category:"Numbers"},
+  {nepali:"उन्नाइस",english:"nineteen",magar:"chu ku",pronouns:"(chu ku)",category:"Numbers"},
+  {nepali:"बीस",english:"twenty",magar:"nhis chu",pronouns:"(nhis chu)",category:"Numbers"},
+  {nepali:"एक्काइस",english:"twenty one",magar:"nhis chu kāt",pronouns:"(nhisachukāt)",category:"Numbers"},
+  {nepali:"बाइस",english:"twenty two",magar:"nhis chu nhis",pronouns:"(nhis chu nhis)",category:"Numbers"},
+  {nepali:"तेइस",english:"twenty three",magar:"nhis chu som",pronouns:"(nhis chu som)",category:"Numbers"},
+  {nepali:"चौबिस",english:"twenty four",magar:"nhis chu buli",pronouns:"(nhisa chu buli)",category:"Numbers"},
+  {nepali:"पच्चिस",english:"twenty five",magar:"nhis chu bāngā",pronouns:"(nhisa chu bāngā)",category:"Numbers"},
+  {nepali:"छब्बिस",english:"twenty six",magar:"nhis chu tu",pronouns:"(nhis chu tu)",category:"Numbers"},
+  {nepali:"सत्ताइस",english:"twenty seven",magar:"nhis chu tun",pronouns:"(nhis chu tun)",category:"Numbers"},
+  {nepali:"अट्ठाइस",english:"twenty eight",magar:"nhis chu ke",pronouns:"(nhis chu ke)",category:"Numbers"},
+  {nepali:"उनन्तिस",english:"twenty nine",magar:"nhis chu ku",pronouns:"(nhis chu ku)",category:"Numbers"},
+  {nepali:"तीस",english:"thirty",magar:"som chu",pronouns:"(som chu)",category:"Numbers"},
+  {nepali:"अनुहार",english:"face",magar:"mengger / nger",pronouns:"(mengger/nger)",category:"Body Parts"},
+  {nepali:"आँखा",english:"eye",magar:"mika / mimik",pronouns:"(mika/mimik)",category:"Body Parts"},
+  {nepali:"आँखीभौं",english:"eyebrow",magar:"mikapus",pronouns:"(mikapus)",category:"Body Parts"},
+  {nepali:"नेत्रकोष",english:"eyeball",magar:"mik dall",pronouns:"(mik dall)",category:"Body Parts"},
+  {nepali:"पलक",english:"eyelid",magar:"mikasyp",pronouns:"(mikasyp)",category:"Body Parts"},
+  {nepali:"परेला",english:"eyelash",magar:"mikachhm",pronouns:"(mikachhm)",category:"Body Parts"},
+  {nepali:"नानी (आँखाको)",english:"pupil",magar:"rni",pronouns:"(rni)",category:"Body Parts"},
+  {nepali:"नाक",english:"nose",magar:"nhan / minhn",pronouns:"(nhan/minhn)",category:"Body Parts"},
+  {nepali:"नाकको छेउ",english:"nostril",magar:"minh dhwnt",pronouns:"(minh dhwnt)",category:"Body Parts"},
+  {nepali:"कान",english:"ear",magar:"kep / mekep",pronouns:"(kep/mekep)",category:"Body Parts"},
+  {nepali:"कानको जाली",english:"ear drum",magar:"kepajli",pronouns:"(kepajli)",category:"Body Parts"},
+  {nepali:"ओठ",english:"lip",magar:"burlhina",pronouns:"(burlhina)",category:"Body Parts"},
+  {nepali:"गिजा",english:"gum",magar:"syāksy",pronouns:"(syāksy)",category:"Body Parts"},
+  {nepali:"दाँत",english:"tooth",magar:"misyk / syk",pronouns:"(misyk/syk)",category:"Body Parts"},
+  {nepali:"बङ्गारा",english:"molar teeth",magar:"ghmapk",pronouns:"(ghmapk)",category:"Body Parts"},
+  {nepali:"जिब्रो",english:"tongue",magar:"meleta",pronouns:"(meleta)",category:"Body Parts"},
+  {nepali:"राल",english:"saliva",magar:"lyr / ral",pronouns:"(lyr/rl)",category:"Body Parts"},
+  {nepali:"तालु",english:"palate",magar:"mikhaam",pronouns:"(mikhaam)",category:"Body Parts"},
+  {nepali:"टाउको",english:"head",magar:"lu / milu",pronouns:"(lu/milu)",category:"Body Parts"},
+  {nepali:"मस्तिष्क",english:"brain",magar:"milukadu",pronouns:"(milukadu)",category:"Body Parts"},
+  {nepali:"निधार",english:"forehead",magar:"tr / mitr",pronouns:"(tr/mitr)",category:"Body Parts"},
+  {nepali:"गाला",english:"cheek",magar:"syāpus",pronouns:"(syāpus)",category:"Body Parts"},
+  {nepali:"चिउँडो",english:"chin",magar:"ghoyok",pronouns:"(ghoyok)",category:"Body Parts"},
+  {nepali:"जबडा",english:"jaw",magar:"mibnggr",pronouns:"(mibnggr)",category:"Body Parts"},
+  {nepali:"कन्चट",english:"temple",magar:"chikring",pronouns:"(chikring)",category:"Body Parts"},
+  {nepali:"कपाल / केश",english:"hair",magar:"chhm / michhm",pronouns:"(chhm/michhm)",category:"Body Parts"},
+  {nepali:"दाह्री",english:"beard",magar:"kht",pronouns:"(kht)",category:"Body Parts"},
+  {nepali:"जुँघा",english:"moustache",magar:"mimhur / mhur",pronouns:"(mimhur/mhur)",category:"Body Parts"},
+  {nepali:"घाँटी / गर्दन",english:"neck",magar:"dungaa / midungaa",pronouns:"(dungaa/midungaa)",category:"Body Parts"},
+  {nepali:"घाँटी (भित्री)",english:"throat",magar:"ghonkrā",pronouns:"(ghonkrā)",category:"Body Parts"},
+  {nepali:"काँध",english:"shoulder",magar:"sārkot",pronouns:"(sārkot)",category:"Body Parts"},
+  {nepali:"छाती",english:"chest",magar:"kathar",pronouns:"(kathar)",category:"Body Parts"},
+  {nepali:"स्तन",english:"breast",magar:"dut",pronouns:"(dut)",category:"Body Parts"},
+  {nepali:"स्तनको मुन्टो",english:"nipple",magar:"duto thun",pronouns:"(duto thun)",category:"Body Parts"},
+  {nepali:"पीठ",english:"back",magar:"chrdi / chri",pronouns:"(chrdi/chri)",category:"Body Parts"},
+  {nepali:"कम्मर",english:"waist",magar:"mikokh",pronouns:"(mikokh)",category:"Body Parts"},
+  {nepali:"भुँडी / पेट",english:"abdomen",magar:"tuk / mituk",pronouns:"(tuk/mituk)",category:"Body Parts"},
+  {nepali:"आमाशय",english:"stomach",magar:"mibhundi / mituk",pronouns:"(mibhundi/mituk)",category:"Body Parts"},
+  {nepali:"तल्लो पेट",english:"lower abdomen",magar:"mepong",pronouns:"(mepong)",category:"Body Parts"},
+  {nepali:"करङ",english:"rib",magar:"mikarang",pronouns:"(mikarang)",category:"Body Parts"},
+  {nepali:"पाखुरो / बाहु",english:"arm",magar:"pkhur / mipkhur",pronouns:"(pkhur/mipkhur)",category:"Body Parts"},
+  {nepali:"काखी",english:"armpit",magar:"ghārlāp",pronouns:"(ghārlāp)",category:"Body Parts"},
+  {nepali:"कुहिनो",english:"elbow",magar:"ghung",pronouns:"(ghung)",category:"Body Parts"},
+  {nepali:"नाडी",english:"wrist",magar:"nri / naarigntho",pronouns:"(nri)",category:"Body Parts"},
+  {nepali:"हात",english:"hand",magar:"hut / mihut",pronouns:"(hut/mihut)",category:"Body Parts"},
+  {nepali:"हत्केलो",english:"palm",magar:"ponj / hatkel",pronouns:"(ponj/hatkel)",category:"Body Parts"},
+  {nepali:"मुट्ठी",english:"fist",magar:"mudki",pronouns:"(mudki)",category:"Body Parts"},
+  {nepali:"औँला (हातको)",english:"finger",magar:"huta chhyāng",pronouns:"(huta chhyāng)",category:"Body Parts"},
+  {nepali:"बुढी औँला",english:"thumb",magar:"baunth",pronouns:"(baunth)",category:"Body Parts"},
+  {nepali:"चोर औँला",english:"index finger",magar:"khus chhyng",pronouns:"(khus chhyng)",category:"Body Parts"},
+  {nepali:"माझी औँला",english:"middle finger",magar:"mighy chhyng",pronouns:"(mighy chhyng)",category:"Body Parts"},
+  {nepali:"साहिँली औँला",english:"ring finger",magar:"shili chhyng",pronouns:"(shili chhyng)",category:"Body Parts"},
+  {nepali:"कान्छी औँला",english:"little finger",magar:"meji chhyāng",pronouns:"(meji chhyāng)",category:"Body Parts"},
+  {nepali:"नङ",english:"nail",magar:"aarkina",pronouns:"(aarkina)",category:"Body Parts"},
+  {nepali:"हाड",english:"bone",magar:"rhus / mirhus",pronouns:"(rhus/mirhus)",category:"Body Parts"},
+  {nepali:"कार्टिलेज",english:"cartilage",magar:"mārāngacha rhus",pronouns:"(mārāngacha rhus)",category:"Body Parts"},
+  {nepali:"माँसपेशी",english:"muscle",magar:"misy",pronouns:"(misy)",category:"Body Parts"},
+  {nepali:"छाला",english:"skin",magar:"syaakhok",pronouns:"(syaakhok)",category:"Body Parts"},
+  {nepali:"रगत",english:"blood",magar:"mihi / hiu",pronouns:"(mihi/hiu)",category:"Body Parts"},
+  {nepali:"नसा / शिरा",english:"vein",magar:"dhongro / nas",pronouns:"(dhongro/nas)",category:"Body Parts"},
+  {nepali:"धमनी",english:"artery",magar:"hiu jokcha dhongaro",pronouns:"(hiu jokcha dhongaro)",category:"Body Parts"},
+  {nepali:"केशिका",english:"capillary",magar:"mārānghanasā",pronouns:"(mārānghanasā)",category:"Body Parts"},
+  {nepali:"नाडी / धुकधुकी",english:"pulse",magar:"nri",pronouns:"(nri)",category:"Body Parts"},
+  {nepali:"खप्पर",english:"skull",magar:"khappar",pronouns:"(khappar)",category:"Body Parts"},
+  {nepali:"कलेजो",english:"liver",magar:"misin / mikalejo",pronouns:"(misin/mikalejo)",category:"Body Parts"},
+  {nepali:"मिर्गौला",english:"kidney",magar:"mirgaul",pronouns:"(mirgaul)",category:"Body Parts"},
+  {nepali:"मुटु / हृदय",english:"heart",magar:"gin / migin",pronouns:"(gin/migin)",category:"Body Parts"},
+  {nepali:"फोक्सो",english:"lung",magar:"mephoks",pronouns:"(mephoks)",category:"Body Parts"},
+  {nepali:"फियो",english:"spleen",magar:"phiyo",pronouns:"(phiyo)",category:"Body Parts"},
+  {nepali:"पित्त थैली",english:"gall bladder",magar:"pitta sn",pronouns:"(pitta sn)",category:"Body Parts"},
+  {nepali:"आन्द्रा",english:"intestine",magar:"mekhe / khe",pronouns:"(mekhe)",category:"Body Parts"},
+  {nepali:"मलाशय",english:"rectum",magar:"berrhaw",pronouns:"(berrhaw)",category:"Body Parts"},
+  {nepali:"गुद्धार",english:"anus",magar:"chorhyā",pronouns:"(chorhyā)",category:"Body Parts"},
+  {nepali:"श्वासनली",english:"trachea",magar:"misuhu nali",pronouns:"(misuhu nali)",category:"Body Parts"},
+  {nepali:"मुख",english:"mouth",magar:"nger / menger",pronouns:"(nger/menger)",category:"Body Parts"},
+  {nepali:"काख",english:"lap",magar:"kuhu",pronouns:"(kuhu)",category:"Body Parts"},
+  {nepali:"जाँघ / तिघ्रो",english:"thigh",magar:"gaahaa",pronouns:"(gaahaa)",category:"Body Parts"},
+  {nepali:"घुँडा",english:"knee",magar:"ghund / mighund",pronouns:"(ghund/mighund)",category:"Body Parts"},
+  {nepali:"पिँडुलो",english:"calf",magar:"phrgyn",pronouns:"(phrgyn)",category:"Body Parts"},
+  {nepali:"कुकुर्चो",english:"heel",magar:"kurakuchchaa",pronouns:"(kurakuchchaa)",category:"Body Parts"},
+  {nepali:"गोडा / पाउ",english:"foot",magar:"hila",pronouns:"(hila)",category:"Body Parts"},
+  {nepali:"गोलिगाँठो",english:"ankle",magar:"buligantha",pronouns:"(buligantha)",category:"Body Parts"},
+  {nepali:"औँला (खुट्टाको)",english:"toe",magar:"hila chhyāng",pronouns:"(hila chhyāng)",category:"Body Parts"},
+  {nepali:"पैताला",english:"sole",magar:"thp",pronouns:"(thp)",category:"Body Parts"},
+  {nepali:"जोर्नी",english:"joints",magar:"gaanthaa",pronouns:"(gaanthaa)",category:"Body Parts"},
+  {nepali:"नितम्ब / चाक",english:"buttock",magar:"puth",pronouns:"(puth)",category:"Body Parts"},
+  {nepali:"शरीर",english:"body",magar:"jng / mijng",pronouns:"(jng/mijng)",category:"Body Parts"},
+  {nepali:"गर्भाशय",english:"uterus",magar:"mibhāndar",pronouns:"(mibhāndar)",category:"Body Parts"},
+  {nepali:"नाइटो / नाभी",english:"umbilicus",magar:"pendy / mependy",pronouns:"(pendy/mependy)",category:"Body Parts"},
+  {nepali:"डिम्ब",english:"ovum",magar:"meloka",pronouns:"(meloka)",category:"Body Parts"},
+  {nepali:"डिम्ब बाहिनी नली",english:"fallopian tube",magar:"melok hwcha dhongro",pronouns:"(melok hwcha dhongro)",category:"Body Parts"},
+  {nepali:"डिम्बाशय",english:"ovary",magar:"melokamima",pronouns:"(melokamima)",category:"Body Parts"},
+  {nepali:"लिङ्ग",english:"penis",magar:"do / medo",pronouns:"(do/medo)",category:"Body Parts"},
+  {nepali:"योनी",english:"vagina",magar:"porot / meporot",pronouns:"(porot/meporot)",category:"Body Parts"},
+  {nepali:"भग",english:"vulva",magar:"mimuji / muji",pronouns:"(mimuji/muji)",category:"Body Parts"},
+  {nepali:"अण्डकोष",english:"testicle",magar:"gereka",pronouns:"(gereka)",category:"Body Parts"},
+  {nepali:"भ्रूण / गर्भ",english:"embryo / foetus",magar:"garbha",pronouns:"(garbha)",category:"Body Parts"},
+  {nepali:"सालनाल",english:"placenta",magar:"nal / misl",pronouns:"(nal/misl)",category:"Body Parts"},
+  {nepali:"बीर्य",english:"semen",magar:"ngyh di",pronouns:"(ngyh di)",category:"Body Parts"},
+  {nepali:"अनिद्रा",english:"insomnia",magar:"mik mrhke",pronouns:"(mik mrhke)",category:"Diseases"},
+  {nepali:"अपच",english:"indigestion",magar:"mhincha / apach",pronouns:"(mhincha)",category:"Diseases"},
+  {nepali:"क्यान्सर",english:"cancer",magar:"kynsar",pronouns:"(kynsar)",category:"Diseases"},
+  {nepali:"अम्लपित्त",english:"acidity",magar:"bircha kheuke",pronouns:"(bircha kheuke)",category:"Diseases"},
+  {nepali:"अरुची",english:"anorexia",magar:"jyke mibhad mleke",pronouns:"(jyke mibhad mleke)",category:"Diseases"},
+  {nepali:"आँसु",english:"tear",magar:"mikadi",pronouns:"(mikadi)",category:"Diseases"},
+  {nepali:"औषधी",english:"medicine",magar:"usaha",pronouns:"(ush)",category:"Diseases"},
+  {nepali:"उपचार",english:"treatment",magar:"usaha jtke",pronouns:"(ush jtke)",category:"Diseases"},
+  {nepali:"एलर्जी",english:"allergy",magar:"sikhn / jbe",pronouns:"(sikhn/jbe)",category:"Diseases"},
+  {nepali:"कमलपित्त",english:"jaundice",magar:"worcha",pronouns:"(worcha)",category:"Diseases"},
+  {nepali:"कब्जियत",english:"constipation",magar:"kabjiyata",pronouns:"(kabjiyata)",category:"Diseases"},
+  {nepali:"काखी गन्हाउनु",english:"bad smell of armpit",magar:"ghrlpbhes",pronouns:"(ghrlpbhes)",category:"Diseases"},
+  {nepali:"कामज्वरो",english:"chills fever",magar:"hoyankcha chhn",pronouns:"(hoyankcha chhn)",category:"Diseases"},
+  {nepali:"कुष्ठरोग",english:"leprosy",magar:"kor / kustharog",pronouns:"(kor/kustharog)",category:"Diseases"},
+  {nepali:"किटाणु",english:"bacteria",magar:"mrcha du / midu",pronouns:"(mrcha du/midu)",category:"Diseases"},
+  {nepali:"किरा",english:"insects",magar:"du",pronouns:"(du)",category:"Diseases"},
+  {nepali:"खकार",english:"sputum",magar:"khr",pronouns:"(khr)",category:"Diseases"},
+  {nepali:"खोकी",english:"cough",magar:"chuhu / chuhuch",pronouns:"(chuhu)",category:"Diseases"},
+  {nepali:"घाउ",english:"boils / wound",magar:"mhn",pronouns:"(mhn)",category:"Diseases"},
+  {nepali:"गर्भपात",english:"abortion",magar:"mij pitcha",pronouns:"(mij pitcha)",category:"Diseases"},
+  {nepali:"गर्भवती",english:"pregnant",magar:"tuk bucha",pronouns:"(tuk bucha)",category:"Diseases"},
+  {nepali:"पिलो",english:"boil",magar:"jummhn",pronouns:"(jummhn)",category:"Diseases"},
+  {nepali:"भिरिङगी",english:"syphilis",magar:"bhiringgi",pronouns:"(bhiringgi)",category:"Diseases"},
+  {nepali:"जुका (पेटमा)",english:"worm",magar:"sul",pronouns:"(sul)",category:"Diseases"},
+  {nepali:"जीवाणु / भाइरस",english:"virus",magar:"bhiras / jibnu",pronouns:"(bhiras/jibnu)",category:"Diseases"},
+  {nepali:"ट्युमर",english:"tumor",magar:"pokasy",pronouns:"(pokasy)",category:"Diseases"},
+  {nepali:"सानो ट्युमर",english:"small tumor",magar:"nksy",pronouns:"(nksy)",category:"Diseases"},
+  {nepali:"ग्रन्थि",english:"gland",magar:"garanthi",pronouns:"(garanthi)",category:"Diseases"},
+  {nepali:"घाउ / चोट",english:"wound",magar:"mhn",pronouns:"(mhn)",category:"Diseases"},
+  {nepali:"चोट",english:"hurt",magar:"chot / bik",pronouns:"(chot/bik)",category:"Diseases"},
+  {nepali:"चिसो / ठण्डा",english:"chills",magar:"jummho hoyancha",pronouns:"(jummho hoyancha)",category:"Diseases"},
+  {nepali:"धुवाँ",english:"smoke",magar:"khu / mikhu",pronouns:"(khu/mikhu)",category:"Diseases"},
+  {nepali:"जुगा",english:"common leech",magar:"lwat",pronouns:"(lwat)",category:"Diseases"},
+  {nepali:"जुका (पानीको)",english:"leech",magar:"lin",pronouns:"(lin)",category:"Diseases"},  
+  {nepali:"जुका (पानीको)",english:"leech",magar:"लीन",pronouns:"(lin)",category:"Diseases"},
+];
+
+const CATS = ['All','Numbers','Body Parts','Diseases'];
+const BADGE = {Numbers:'badge-num','Body Parts':'badge-body',Diseases:'badge-dis'};
+let activeCat='All', activeLang='all';
+
+function buildFilters(){
+  document.getElementById('filters').innerHTML = CATS.map(c=>
+    `<button class="filter-btn${c==='All'?' active':''}" onclick="setCat('${c}',this)">${c==='All'?'All':c}</button>`
+  ).join('');
+  document.getElementById('langRow').innerHTML =
+    '<span class="lang-label">Search by:</span>'+
+    [['all','All'],['english','English'],['nepali','Nepali'],['magar','Magar']].map(([k,l])=>
+      `<button class="lang-btn${k==='all'?' active':''}" onclick="setLang('${k}',this)">${l}</button>`
+    ).join('');
+}
+
+function setCat(cat,btn){
+  activeCat=cat;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+function setLang(lang,btn){
+  activeLang=lang;
+  document.querySelectorAll('.lang-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function render(){
+  const q=document.getElementById('searchInput').value.trim().toLowerCase();
+  let data=DATA;
+  if(activeCat!=='All') data=data.filter(d=>d.category===activeCat);
+  if(q){
+    data=data.filter(d=>{
+      if(activeLang==='english') return d.english.toLowerCase().includes(q);
+      if(activeLang==='nepali') return d.nepali.includes(q)||d.nepali.toLowerCase().includes(q);
+      if(activeLang==='magar') return d.magar.toLowerCase().includes(q)||d.pronouns.toLowerCase().includes(q);
+      return d.english.toLowerCase().includes(q)||d.nepali.includes(q)||d.magar.toLowerCase().includes(q)||d.pronouns.toLowerCase().includes(q);
+    });
+  }
+  document.getElementById('count').textContent=`${data.length} word${data.length!==1?'s':''} found`;
+  const list=document.getElementById('list');
+  if(!data.length){
+    list.innerHTML='<div class="empty"><div class="empty-icon">🔎</div><div class="empty-text">No words found</div><div class="empty-sub">Try a different search term</div></div>';
+    return;
+  }
+  list.innerHTML=data.map(d=>`
+    <div class="card">
+      <div class="card-top">
+        <div class="word-en">${d.english}</div>
+        <span class="badge ${BADGE[d.category]||'badge-num'}">${d.category}</span>
+      </div>
+      <div class="divider"></div>
+      <div class="card-bottom">
+        <div class="col">
+          <div class="label">NEPALI</div>
+          <div class="word-np">${d.nepali}</div>
+        </div>
+        <div class="col">
+          <div class="label">MAGAR</div>
+          <div class="word-mg">${d.magar}</div>
+          <div class="pronunc">${d.pronouns}</div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+buildFilters();
+render();
+document.getElementById('searchInput').addEventListener('input', render);
+</script>
+</body>
+</html>
